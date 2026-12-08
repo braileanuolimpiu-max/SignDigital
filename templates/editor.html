@@ -89,6 +89,14 @@
             background: #1d4ed8;
             border-color: #1d4ed8;
         }
+        .info-panel button.danger {
+            border-color: #fecaca;
+            color: #b91c1c;
+        }
+        .info-panel button.danger:hover {
+            background: #fef2f2;
+            border-color: #f87171;
+        }
         .info-panel select {
             font: inherit;
             font-size: 13px;
@@ -373,6 +381,11 @@
                 <button type="button" id="AutoPlaceButton" onclick="AutoPlace()"><span class="label-long">Auto Place</span><span class="label-short">Auto</span></button>
                 {% endif %}
                 <a href="{{ original_url }}" target="_blank">Open original</a>
+                <form method="post" action="{% url 'delete_document' uid %}"
+                      onsubmit="return confirm('Delete this document for good? This cannot be undone.');">
+                    {% csrf_token %}
+                    <button type="submit" class="danger">Delete</button>
+                </form>
                 {% if mode == 'multi' %}
                 <button type="button" class="primary" id="FinishButton" onclick="OpenSendDialog()" disabled>Sign &amp; send</button>
                 {% else %}

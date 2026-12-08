@@ -37,7 +37,8 @@ image, sign it yourself, or send it to other people to sign by email.
 - **Signers must log in (optional)**: when sending, tick "Signers must log in with their
   email to sign", so a forwarded link is useless without that person's account
 - **Reminders**: one button emails everyone who has not signed yet (at most once per hour)
-- Uploads you never sign or send are deleted after 24 hours
+- Documents are never deleted automatically. Unfinished uploads stay on the dashboard as **Draft** until you finish or delete them
+- Log in with your username or your email
 
 ## Tech stack
 

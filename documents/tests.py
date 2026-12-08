@@ -213,42 +213,46 @@ class HomepageTests(SignElectricTestCase):
             self.assertEqual(response.status_code, 200)
 
 
-class CleanupTests(SignElectricTestCase):
-    def setUp(self):
-        super().setUp()
+class KeepDocumentsTests(SignElectricTestCase):
+    def test_old_draft_is_kept_and_shown(self):
         self.upload(make_pdf())
-        self.document = Document.objects.get()
+        document = Document.objects.get()
+        Document.objects.filter(id=document.id).update(created_at=timezone.now() - timedelta(days=30))
 
-    def make_old(self, hours):
-        Document.objects.filter(id=self.document.id).update(
-            created_at=timezone.now() - timedelta(hours=hours),
-        )
+        response = self.client.get('/')
 
-    def test_draft_stays_for_a_day(self):
-        self.make_old(23)
+        self.assertEqual(Document.objects.count(), 1)
+        self.assertTrue(os.path.exists(document.folder_path))
+        self.assertContains(response, document.filename)
+        self.assertContains(response, f'/editor/{document.uid}/')
+        self.assertContains(response, '<span class="badge draft">Draft</span>', html=True)
+
+    def test_old_signed_document_is_kept(self):
+        self.upload(make_png())
+        self.client.post(self.editor_url('export'), {'overlay_1': make_overlay()})
+        Document.objects.update(created_at=timezone.now() - timedelta(days=365))
 
         self.client.get('/')
 
         self.assertEqual(Document.objects.count(), 1)
 
-    def test_draft_is_deleted_after_a_day(self):
-        self.make_old(25)
+    def test_draft_can_be_deleted_from_the_editor(self):
+        self.upload(make_pdf())
+        document = Document.objects.get()
 
-        self.client.get('/')
+        response = self.client.get(f'/editor/{document.uid}/')
+        self.assertContains(response, f'/documents/{document.uid}/delete/')
 
+        self.client.post(f'/documents/{document.uid}/delete/')
         self.assertEqual(Document.objects.count(), 0)
-        self.assertFalse(os.path.exists(self.document.folder_path))
+        self.assertFalse(os.path.exists(document.folder_path))
 
-    def test_locked_folder_is_skipped_and_deleted_later(self):
-        self.make_old(25)
+    def test_draft_filter(self):
+        self.upload(make_pdf())
 
-        with patch('shutil.rmtree', side_effect=PermissionError):
-            response = self.client.get('/')
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(Document.objects.count(), 1)
+        response = self.client.get('/?status=draft')
 
-        self.client.get('/')
-        self.assertEqual(Document.objects.count(), 0)
+        self.assertContains(response, Document.objects.get().filename)
 
 
 class EditorTests(SignElectricTestCase):
@@ -653,16 +657,14 @@ class DashboardTests(SignElectricTestCase):
     def test_empty_dashboard(self):
         response = self.client.get('/')
 
-        self.assertContains(response, 'You have no signed or sent documents yet.')
+        self.assertContains(response, 'You have no documents yet.')
 
-    def test_draft_is_not_shown(self):
+    def test_draft_page_goes_back_to_the_dashboard(self):
         self.upload(make_png())
         document = Document.objects.get()
 
-        response = self.client.get('/')
-        self.assertNotContains(response, document.filename)
-
         response = self.client.get(f'/documents/{document.uid}/')
+
         self.assertRedirects(response, '/')
 
     def test_exported_solo_document_is_kept_and_shown(self):
@@ -870,7 +872,7 @@ class SentToMeTests(SignElectricTestCase):
     def test_my_documents_tab_does_not_show_it(self):
         response = self.client.get('/')
 
-        self.assertContains(response, 'You have no signed or sent documents yet.')
+        self.assertContains(response, 'You have no documents yet.')
 
     def test_signer_can_open_the_document_and_sign(self):
         signer = Signer.objects.get(email='ana@example.com')

@@ -307,6 +307,22 @@ class LoginTests(TestCase):
         response = self.client.get('/')
         self.assertContains(response, 'Log out')
 
+    def test_email_logs_in_too(self):
+        response = self.client.post('/login/', {'username': 'Ion@Example.com', 'password': PASSWORD})
+
+        self.assertRedirects(response, '/')
+
+    def test_email_with_wrong_password_does_not_log_in(self):
+        response = self.client.post('/login/', {'username': 'ion@example.com', 'password': 'wrong'})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(LoginAttempt.objects.get().username, 'ion')
+
+    def test_login_page_asks_for_username_or_email(self):
+        response = self.client.get('/login/')
+
+        self.assertContains(response, 'Username or email')
+
     def test_wrong_password_does_not_log_in(self):
         response = self.client.post('/login/', {'username': 'ion', 'password': 'wrong'})
 

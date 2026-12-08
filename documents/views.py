@@ -20,7 +20,7 @@ from django.views.decorators.clickjacking import xframe_options_sameorigin
 from .autoplace import analyze_document, can_autoplace
 from .converters import PAGE_DPI, ConversionError, build_pages
 from .forms import DocumentForm
-from .models import AuditEvent, Document, Placeholder, Signer, delete_if_possible, delete_old_drafts
+from .models import AuditEvent, Document, Placeholder, Signer, delete_if_possible
 from .signing import (
     build_signed_pdf,
     has_signature,
@@ -114,8 +114,6 @@ def is_valid_email(text):
 
 @login_required
 def homepage(request):
-    delete_old_drafts()
-
     if request.method == 'POST':
         form = DocumentForm(request.POST, request.FILES)
         if form.is_valid():
@@ -151,8 +149,6 @@ def homepage(request):
 
     rows = []
     for document in request.user.documents.order_by('-created_at'):
-        if document.status == 'draft':
-            continue
         if not matches_filters(document, search, status):
             continue
 

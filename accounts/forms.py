@@ -37,12 +37,23 @@ class SignupForm(UserCreationForm):
 
 
 class LoginForm(AuthenticationForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['username'].label = 'Username or email'
+
     def clean(self):
         username = self.cleaned_data.get('username')
         password = self.cleaned_data.get('password')
 
         if username is None or password is None:
             return super().clean()
+
+        user_with_email = None
+        if not User.objects.filter(username=username).exists():
+            user_with_email = User.objects.filter(email__iexact=username).order_by('-is_active').first()
+        if user_with_email is not None:
+            username = user_with_email.username
+            self.cleaned_data['username'] = username
 
         username_key = username.lower()
         if too_many_wrong_tries(username_key):

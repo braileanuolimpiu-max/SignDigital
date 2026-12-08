@@ -144,6 +144,10 @@
             background: #fffbeb;
             color: #b45309;
         }
+        .badge.draft {
+            background: #f3f4f6;
+            color: #4b5563;
+        }
         .tabs {
             display: flex;
             gap: 4px;
@@ -366,6 +370,7 @@
             <input type="search" name="search" value="{{ search }}" placeholder="Search by name or sender">
             <select name="status">
                 <option value="" {% if status == '' %}selected{% endif %}>All</option>
+                <option value="draft" {% if status == 'draft' %}selected{% endif %}>Draft</option>
                 <option value="waiting" {% if status == 'waiting' %}selected{% endif %}>Waiting</option>
                 <option value="signed" {% if status == 'signed' %}selected{% endif %}>Signed</option>
                 <option value="declined" {% if status == 'declined' %}selected{% endif %}>Declined</option>
@@ -379,11 +384,17 @@
 
         {% if show == 'mine' %}
         {% for row in rows %}
+        {% if row.document.status == 'draft' %}
+        <a class="document" href="{% url 'signature_workspace' row.document.uid %}">
+        {% else %}
         <a class="document" href="{% url 'document_detail' row.document.uid %}">
+        {% endif %}
             <div class="info">
                 <div class="name">{{ row.document.filename }}</div>
                 <div class="details">
-                    {% if row.document.mode == 'multi' %}
+                    {% if row.document.status == 'draft' %}
+                    Not finished · uploaded {{ row.document.created_at|date:"j M Y, H:i" }}
+                    {% elif row.document.mode == 'multi' %}
                     Multiple signing · sent {{ row.document.sent_at|date:"j M Y, H:i" }}
                     {% else %}
                     Signed by me · {{ row.document.finished_at|date:"j M Y, H:i" }}
@@ -391,7 +402,9 @@
                 </div>
             </div>
 
-            {% if row.document.status == 'signed' %}
+            {% if row.document.status == 'draft' %}
+            <span class="badge draft">Draft</span>
+            {% elif row.document.status == 'signed' %}
             <span class="badge signed">
                 {% if row.document.mode == 'multi' %}Signed by all {{ row.total }}{% else %}Signed{% endif %}
             </span>
@@ -408,7 +421,7 @@
             {% if filtering %}
             <p>No documents match your search.</p>
             {% else %}
-            <p>You have no signed or sent documents yet.</p>
+            <p>You have no documents yet.</p>
             <button type="button" class="primary" onclick="OpenUploadDialog()">Sign a new document</button>
             {% endif %}
         </div>

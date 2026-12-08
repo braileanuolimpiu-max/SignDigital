@@ -1,7 +1,6 @@
 import os
 import shutil
 import uuid
-from datetime import timedelta
 
 from django.conf import settings
 from django.core.validators import FileExtensionValidator
@@ -10,7 +9,6 @@ from django.utils import timezone
 
 DOCUMENTS_DIRECTORY = 'documents'
 ALLOWED_EXTENSIONS = ['pdf', 'doc', 'docx', 'png', 'jpg', 'jpeg']
-DRAFTS_KEPT_FOR = timedelta(hours=24)
 
 
 def document_upload_path(instance, filename):
@@ -134,14 +132,3 @@ def delete_if_possible(document):
         document.delete_with_files()
     except OSError:
         pass
-
-
-def delete_old_drafts():
-    too_old = timezone.now() - DRAFTS_KEPT_FOR
-    old_drafts = Document.objects.filter(
-        sent_at__isnull=True,
-        finished_at__isnull=True,
-        created_at__lt=too_old,
-    )
-    for document in old_drafts:
-        delete_if_possible(document)
