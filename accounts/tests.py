@@ -410,6 +410,25 @@ class LoginLimitTests(TestCase):
 
         self.assertContains(response, 'Too many wrong tries.')
 
+    def test_lock_from_one_address_does_not_block_another(self):
+        self.wrong_tries(5)
+
+        response = self.client.post(
+            '/login/',
+            {'username': 'ion', 'password': PASSWORD},
+            REMOTE_ADDR='10.0.0.2',
+        )
+
+        self.assertRedirects(response, '/')
+
+    def test_one_address_cannot_try_many_usernames(self):
+        for number in range(20):
+            self.client.post('/login/', {'username': f'user{number}', 'password': 'wrong'})
+
+        response = self.client.post('/login/', {'username': 'ion', 'password': PASSWORD})
+
+        self.assertContains(response, 'Too many wrong tries.')
+
 
 class DocumentOwnerTests(TestCase):
     def setUp(self):

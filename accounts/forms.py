@@ -56,7 +56,11 @@ class LoginForm(AuthenticationForm):
             self.cleaned_data['username'] = username
 
         username_key = username.lower()
-        if too_many_wrong_tries(username_key):
+        ip = None
+        if self.request is not None:
+            ip = self.request.META.get('REMOTE_ADDR')
+
+        if too_many_wrong_tries(username_key, ip):
             raise forms.ValidationError(
                 'Too many wrong tries. Wait 15 minutes and try again.'
             )
@@ -70,10 +74,10 @@ class LoginForm(AuthenticationForm):
         try:
             cleaned_data = super().clean()
         except forms.ValidationError:
-            remember_wrong_try(username_key)
+            remember_wrong_try(username_key, ip)
             raise
 
-        forget_wrong_tries(username_key)
+        forget_wrong_tries(username_key, ip)
         return cleaned_data
 
 

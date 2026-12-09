@@ -23,7 +23,8 @@ image, sign it yourself, or send it to other people to sign by email.
   emails go to the same address at most once every 5 minutes
 - **Your name as the signature**: sign up asks for your first and last name, and Auto Place
   writes it when you sign a document yourself
-- **Login limit**: after 5 wrong passwords, that username is locked for 15 minutes
+- **Login limit**: after 5 wrong passwords, that username is locked for 15 minutes on the
+  computer that tried them, and one address can make at most 20 wrong tries in 15 minutes
 - **Cancel and delete**: cancel a document that is still waiting (its signing links stop
   working), or delete a document and its files for good
 - **Search and filters**: find documents by name or sender, and show only waiting, signed,
@@ -185,3 +186,6 @@ DEBUG = False
   accept more, add `EXTRA_ALLOWED_HOSTS = ['sign.example.com']`.
 - When the site runs behind HTTPS, add `USE_HTTPS = True`. Cookies are then sent only over
   HTTPS and every `http://` address is sent to `https://`.
+- The login limit counts wrong tries by the visitor's IP address. If the site runs behind a
+  proxy (nginx, a load balancer), make sure Django gets the visitor's real address in `REMOTE_ADDR`, or every visitor will
+  share the proxy's address.
