@@ -3,9 +3,10 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+import pymupdf
 from django.conf import settings
 from pdf2image import convert_from_path, pdfinfo_from_path
-from pdf2image.exceptions import PDFPageCountError, PDFSyntaxError
+from pdf2image.exceptions import PDFPageCountError, PDFPopplerTimeoutError, PDFSyntaxError
 from PIL import Image, ImageOps
 
 from .models import Page
@@ -13,6 +14,8 @@ from .models import Page
 PAGE_DPI = 200
 MAX_IMAGE_SIDE = 2500
 WORD_TIMEOUT_SECONDS = 120
+PDF_TIMEOUT_SECONDS = 120
+MAX_PAGE_SIDE_POINTS = 4400
 
 
 class ConversionError(Exception):
@@ -54,16 +57,38 @@ def pdf_to_pages(pdf_path, pages_dir):
     if page_count > settings.MAX_PAGES:
         raise ConversionError(f'The document has {page_count} pages, the limit is {settings.MAX_PAGES}.')
 
-    image_paths = convert_from_path(
-        pdf_path,
-        dpi=PAGE_DPI,
-        fmt='jpeg',
-        output_folder=pages_dir,
-        output_file='page',
-        paths_only=True,
-        poppler_path=settings.POPPLER_PATH,
-    )
+    if has_too_big_page(pdf_path):
+        raise ConversionError('A page of the document is too big.')
+
+    try:
+        image_paths = convert_from_path(
+            pdf_path,
+            dpi=PAGE_DPI,
+            fmt='jpeg',
+            output_folder=pages_dir,
+            output_file='page',
+            paths_only=True,
+            poppler_path=settings.POPPLER_PATH,
+            timeout=PDF_TIMEOUT_SECONDS,
+        )
+    except PDFPopplerTimeoutError:
+        raise ConversionError('The PDF took too long to open.')
     return image_paths
+
+
+def has_too_big_page(pdf_path):
+    try:
+        pdf = pymupdf.open(pdf_path)
+    except Exception:
+        return False
+
+    too_big = False
+    for page in pdf:
+        if page.rect.width > MAX_PAGE_SIDE_POINTS or page.rect.height > MAX_PAGE_SIDE_POINTS:
+            too_big = True
+            break
+    pdf.close()
+    return too_big
 
 
 def image_on_white_page(image_path):
@@ -84,6 +109,8 @@ def image_to_pages(image_path, pages_dir):
     try:
         page = image_on_white_page(image_path)
         page.save(page_path, 'JPEG', quality=90)
+    except Image.DecompressionBombError:
+        raise ConversionError('The image is too big.')
     except OSError:
         raise ConversionError('The image is damaged.')
 

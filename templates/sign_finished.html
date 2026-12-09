@@ -4,51 +4,75 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ title }}</title>
+    {% include "partials/theme.html" %}
     <style>
         body {
-            margin: 0;
             min-height: 100vh;
             display: flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
-            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-            background: #f4f7f6;
-            color: #374151;
+            gap: 22px;
+            padding: 24px 16px;
+            box-sizing: border-box;
         }
         .card {
-            background: #ffffff;
-            padding: 28px 30px;
-            border-radius: 10px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
-            width: 380px;
-            max-width: calc(100% - 40px);
+            position: relative;
+            width: 420px;
+            max-width: 100%;
             box-sizing: border-box;
+            padding: 34px 34px 0;
+            background: var(--sheet);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
             text-align: center;
         }
+        .card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 34px;
+            right: 34px;
+            height: 3px;
+            background: var(--pen);
+        }
         h2 {
-            margin: 0 0 8px;
-            font-size: 18px;
-            color: #111827;
+            margin: 0 0 10px;
+            font-size: 26px;
         }
         p {
             margin: 0;
             font-size: 14px;
-            line-height: 1.5;
+            line-height: 1.6;
         }
-        .link {
-            margin-top: 18px;
+        .stub {
+            margin: 28px -34px 0;
+            padding: 18px 34px 22px;
+            border-top: 1px dashed var(--line);
+            background: var(--paper);
+            border-radius: 0 0 var(--radius) var(--radius);
         }
-        .link a {
-            color: #2563eb;
+        .stub .button {
+            width: 100%;
+            padding: 11px;
+        }
+        .spacer {
+            height: 28px;
         }
     </style>
 </head>
 <body>
+    <span class="brand"><span class="brand-mark">SignElectric</span></span>
     <div class="card">
         <h2>{{ title }}</h2>
         <p>{{ message }}</p>
         {% if link %}
-        <p class="link"><a href="{{ link }}">{{ link_text }}</a></p>
+        <div class="stub">
+            <a class="button primary" href="{{ link }}">{{ link_text }}</a>
+        </div>
+        {% else %}
+        <div class="spacer"></div>
         {% endif %}
     </div>
 </body>

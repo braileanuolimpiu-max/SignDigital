@@ -14,7 +14,7 @@ from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 
 from .forms import ChangePasswordForm, DeleteAccountForm, NameForm, ResendConfirmationForm, SignupForm
-from .models import email_sent_recently, remember_sent_email
+from .models import count_sent_recently, email_sent_recently, remember_sent_email
 
 EMAIL_FAILED_MESSAGE = 'The confirmation email could not be sent. Try again later.'
 
@@ -44,6 +44,9 @@ def send_confirmation_email(user):
     email.send()
 
 
+MAX_SIGNUP_EMAILS = 3
+
+
 def delete_unconfirmed_accounts(email):
     unconfirmed = User.objects.filter(email__iexact=email, is_active=False, last_login__isnull=True)
     for user in unconfirmed:
@@ -56,6 +59,12 @@ def signup(request):
 
     if request.method == 'POST':
         form = SignupForm(request.POST)
+        if form.is_valid() and count_sent_recently(form.cleaned_data['email'], 'confirm') >= MAX_SIGNUP_EMAILS:
+            return show_message(
+                request,
+                'Check your email',
+                f'We already sent a link to {form.cleaned_data["email"]} a few minutes ago. Open it to finish creating your account.',
+            )
         if form.is_valid():
             delete_unconfirmed_accounts(form.cleaned_data['email'])
 

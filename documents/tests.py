@@ -151,7 +151,6 @@ class SignElectricTestCase(TestCase):
         self.upload(make_png(), 'multi')
         return self.client.post(self.editor_url('send'), {
             'placeholders': json.dumps(placeholders),
-            'page_1': make_jpeg(),
             'overlay_1': make_overlay(),
         })
 
@@ -394,7 +393,6 @@ class SendForSigningTests(SignElectricTestCase):
 
         response = self.client.post(self.editor_url('send'), {
             'placeholders': json.dumps([placeholder('Dan', 'dan@example.com')]),
-            'page_1': make_jpeg(),
             'overlay_1': make_overlay(),
         })
         self.assertEqual(response.status_code, 410)
@@ -418,6 +416,64 @@ class SendForSigningTests(SignElectricTestCase):
 
         self.assertEqual(response.json()['redirect'], '/')
 
+    def test_wrong_color_is_refused(self):
+        item = placeholder('Ana', 'ana@example.com')
+        item['color'] = '#zzzzzz'
+
+        response = self.send([item])
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()['error'], 'A placeholder has a wrong color.')
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_position_that_is_not_a_number_is_refused(self):
+        item = placeholder('Ana', 'ana@example.com')
+        item['left'] = 'nan'
+
+        response = self.send([item])
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()['error'], 'A placeholder has a wrong position.')
+
+    def test_too_many_people_is_refused(self):
+        items = []
+        for number in range(21):
+            items.append(placeholder('Person', f'person{number}@example.com'))
+
+        response = self.send(items)
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()['error'], 'A document can be sent to at most 20 people.')
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_overlay_that_is_not_a_png_is_refused(self):
+        self.upload(make_png(), 'multi')
+        fake = SimpleUploadedFile('overlay.png', b'not a picture', content_type='image/png')
+
+        response = self.client.post(self.editor_url('send'), {
+            'placeholders': json.dumps([placeholder('Ana', 'ana@example.com')]),
+            'overlay_1': fake,
+        })
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()['error'], 'The signatures of page 1 are not a PNG image.')
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_sending_is_limited_per_day(self):
+        for number in range(20):
+            Document.objects.create(
+                owner=self.user,
+                file='documents/old/original.png',
+                filename='old',
+                mode='multi',
+                sent_at=timezone.now(),
+            )
+
+        response = self.send([placeholder('Ana', 'ana@example.com')])
+
+        self.assertEqual(response.status_code, 429)
+        self.assertEqual(len(mail.outbox), 0)
+
     def test_sending_without_placeholders_is_rejected(self):
         response = self.send([])
 
@@ -431,17 +487,42 @@ class SendForSigningTests(SignElectricTestCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(len(mail.outbox), 0)
 
-    def test_missing_page_image_is_rejected(self):
+    def test_uploaded_page_image_is_ignored(self):
         self.upload(make_png(), 'multi')
-        placeholders = json.dumps([placeholder('Ana', 'ana@example.com')])
+        page = Document.objects.get().pages.get()
+        with open(page.image.path, 'rb') as file:
+            before = file.read()
 
-        response = self.client.post(self.editor_url('send'), {
-            'placeholders': placeholders,
+        self.client.post(self.editor_url('send'), {
+            'placeholders': json.dumps([placeholder('Ana', 'ana@example.com')]),
+            'page_1': make_jpeg(),
+            'overlay_1': make_overlay(),
         })
 
-        result = response.json()
-        self.assertEqual(response.status_code, 400)
-        self.assertEqual(result['error'], 'Page 1 is missing.')
+        with open(page.image.path, 'rb') as file:
+            self.assertEqual(file.read(), before)
+
+    def test_signer_sees_the_server_page_and_the_overlay(self):
+        self.send([placeholder('Ana', 'ana@example.com')])
+        signer = Signer.objects.get()
+
+        response = self.client.get(f'/sign/{signer.token}/')
+        self.assertContains(response, f'/sign/{signer.token}/page/1/')
+        self.assertContains(response, f'/sign/{signer.token}/overlay/1/')
+
+        overlay = self.client.get(f'/sign/{signer.token}/overlay/1/')
+        self.assertEqual(overlay.status_code, 200)
+        self.assertEqual(overlay['Content-Type'], 'image/png')
+
+    def test_overlay_of_a_cancelled_document_is_hidden(self):
+        self.send([placeholder('Ana', 'ana@example.com')])
+        signer = Signer.objects.get()
+        document = Document.objects.get()
+        document.cancelled_at = timezone.now()
+        document.save()
+
+        response = self.client.get(f'/sign/{signer.token}/overlay/1/')
+        self.assertEqual(response.status_code, 404)
 
     def test_missing_overlay_is_rejected(self):
         self.upload(make_png(), 'multi')
@@ -449,7 +530,6 @@ class SendForSigningTests(SignElectricTestCase):
 
         response = self.client.post(self.editor_url('send'), {
             'placeholders': placeholders,
-            'page_1': make_jpeg(),
         })
 
         result = response.json()
@@ -463,7 +543,6 @@ class SendForSigningTests(SignElectricTestCase):
 
         response = self.client.post(self.editor_url('send'), {
             'placeholders': placeholders,
-            'page_1': make_jpeg(),
             'overlay_1': make_overlay(),
         })
 
@@ -545,7 +624,6 @@ class SignDocumentTests(SignElectricTestCase):
         page = Document.objects.get().pages.get()
         self.client.post(self.editor_url('send'), {
             'placeholders': json.dumps([placeholder('Ana Pop', 'ana@example.com')]),
-            'page_1': make_jpeg(),
             'overlay_1': make_overlay(page.width, page.height),
         })
         ana = Signer.objects.get()
@@ -727,7 +805,6 @@ class DashboardTests(SignElectricTestCase):
                 placeholder('Ana Pop', 'ana@example.com'),
                 placeholder('Dan Ionescu', 'dan@example.com'),
             ]),
-            'page_1': make_jpeg(),
             'overlay_1': make_overlay(page.width, page.height),
         })
         document = Document.objects.get()
@@ -1155,7 +1232,6 @@ class RequireLoginTests(SignElectricTestCase):
         self.upload(make_png(), 'multi')
         self.client.post(self.editor_url('send'), {
             'placeholders': json.dumps([placeholder('Ana', 'ana@example.com')]),
-            'page_1': make_jpeg(),
             'overlay_1': make_overlay(),
             'require_login': 'yes',
         })
@@ -1174,7 +1250,6 @@ class RequireLoginTests(SignElectricTestCase):
         self.upload(make_png(), 'multi')
         self.client.post(self.editor_url('send'), {
             'placeholders': json.dumps([placeholder('Dan', 'dan@example.com')]),
-            'page_1': make_jpeg(),
             'overlay_1': make_overlay(),
         })
         dan = Signer.objects.get(email='dan@example.com')

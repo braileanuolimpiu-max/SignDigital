@@ -1,0 +1,284 @@
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Mr+De+Haviland&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --paper: #f3eee4;
+            --paper-deep: #e8e0cf;
+            --sheet: #fffdf8;
+            --ink: #161a2c;
+            --ink-soft: #4b5064;
+            --muted: #8b8574;
+            --line: #dcd3c0;
+            --line-soft: #ece6d9;
+            --pen: #1e3a8a;
+            --pen-dark: #142a68;
+            --pen-light: #9db0ea;
+            --pen-wash: #e7ecf8;
+            --seal: #9f1d2a;
+            --seal-dark: #7d1520;
+            --seal-wash: #f8e9e6;
+            --ok: #2d6a3e;
+            --ok-wash: #e8f0e3;
+            --wait: #94570a;
+            --wait-wash: #f7ecd5;
+            --marker: #fde68a;
+            --desk: #242839;
+            --serif: "Fraunces", Georgia, serif;
+            --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+            --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+            --script: "Mr De Haviland", cursive;
+            --radius: 4px;
+            --shadow: 0 1px 0 rgba(22, 26, 44, 0.04), 0 10px 28px -14px rgba(22, 26, 44, 0.22);
+        }
+        body {
+            margin: 0;
+            font-family: var(--sans);
+            color: var(--ink-soft);
+            background-color: var(--paper);
+            background-image: radial-gradient(rgba(22, 26, 44, 0.07) 1px, transparent 1px);
+            background-size: 22px 22px;
+            -webkit-font-smoothing: antialiased;
+        }
+        h1, h2, h3 {
+            font-family: var(--serif);
+            font-weight: 600;
+            color: var(--ink);
+            letter-spacing: -0.01em;
+        }
+        a {
+            color: var(--pen);
+        }
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--ink);
+            text-decoration: none;
+            white-space: nowrap;
+        }
+        .brand-mark {
+            font-family: var(--script);
+            font-size: 34px;
+            line-height: 1;
+            color: var(--pen);
+            padding: 0 4px;
+        }
+        .brand-tag {
+            padding-left: 10px;
+            border-left: 1px solid var(--line);
+            font-family: var(--mono);
+            font-size: 10px;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+        .eyebrow {
+            margin: 0 0 6px;
+            font-family: var(--mono);
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+        .top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 10px 28px;
+            background: var(--sheet);
+            border-bottom: 1px solid var(--line);
+        }
+        button, .button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            box-sizing: border-box;
+            font: inherit;
+            font-size: 13px;
+            font-weight: 500;
+            padding: 8px 14px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            background: var(--sheet);
+            color: var(--ink);
+            text-decoration: none;
+            text-align: center;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+        }
+        button:hover, .button:hover {
+            border-color: var(--ink-soft);
+            background: #fff;
+        }
+        button:focus-visible, .button:focus-visible, a:focus-visible {
+            outline: 2px solid var(--pen);
+            outline-offset: 2px;
+        }
+        .primary, button.primary, .button.primary {
+            background: var(--pen);
+            border-color: var(--pen);
+            color: #fff;
+            box-shadow: 0 2px 0 var(--pen-dark);
+        }
+        .primary:hover, button.primary:hover, .button.primary:hover {
+            background: var(--pen-dark);
+            border-color: var(--pen-dark);
+        }
+        .primary:active, button.primary:active, .button.primary:active {
+            transform: translateY(1px);
+            box-shadow: 0 1px 0 var(--pen-dark);
+        }
+        button.danger {
+            background: var(--seal);
+            border-color: var(--seal);
+            color: #fff;
+            box-shadow: 0 2px 0 var(--seal-dark);
+        }
+        button.danger:hover {
+            background: var(--seal-dark);
+            border-color: var(--seal-dark);
+        }
+        button.quiet-danger {
+            background: transparent;
+            border-color: transparent;
+            color: var(--seal);
+            box-shadow: none;
+        }
+        button.quiet-danger:hover {
+            background: var(--seal-wash);
+            border-color: var(--seal-wash);
+        }
+        button:disabled,
+        button:disabled:hover,
+        button.primary:disabled,
+        button.primary:disabled:hover {
+            background: var(--line-soft);
+            border-color: var(--line-soft);
+            color: var(--muted);
+            box-shadow: none;
+            transform: none;
+            cursor: not-allowed;
+        }
+        input[type="text"],
+        input[type="email"],
+        input[type="password"],
+        input[type="search"],
+        select,
+        textarea {
+            box-sizing: border-box;
+            font: inherit;
+            font-size: 14px;
+            padding: 9px 12px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            background: #fff;
+            color: var(--ink);
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        input[type="text"]:focus,
+        input[type="email"]:focus,
+        input[type="password"]:focus,
+        input[type="search"]:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: var(--pen);
+            box-shadow: 0 0 0 3px var(--pen-wash);
+        }
+        .errorlist {
+            list-style: none;
+            margin: 0 0 10px;
+            padding: 8px 12px;
+            border-left: 3px solid var(--seal);
+            border-radius: 0 var(--radius) var(--radius) 0;
+            font-size: 13px;
+            background: var(--seal-wash);
+            color: var(--seal);
+        }
+        .badge {
+            flex: none;
+            display: inline-block;
+            font-family: var(--mono);
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            padding: 3px 9px;
+            border: 1.5px solid currentColor;
+            border-radius: 3px;
+            white-space: nowrap;
+            transform: rotate(-2deg);
+        }
+        .badge.signed {
+            color: var(--ok);
+            background: var(--ok-wash);
+        }
+        .badge.waiting {
+            color: var(--wait);
+            background: var(--wait-wash);
+        }
+        .badge.draft {
+            color: var(--muted);
+            background: transparent;
+            border-style: dashed;
+        }
+        .badge.cancelled, .badge.declined {
+            color: var(--seal);
+            background: var(--seal-wash);
+        }
+        .message, .messages li {
+            margin: 0 0 10px;
+            padding: 10px 14px;
+            border-left: 3px solid var(--ink-soft);
+            border-radius: 0 var(--radius) var(--radius) 0;
+            font-size: 13px;
+            background: var(--sheet);
+            color: var(--ink);
+            box-shadow: var(--shadow);
+        }
+        .message.success, .messages li.success {
+            border-left-color: var(--ok);
+            background: var(--ok-wash);
+            color: var(--ok);
+        }
+        .message.error, .message.warning, .messages li.error, .messages li.warning {
+            border-left-color: var(--seal);
+            background: var(--seal-wash);
+            color: var(--seal);
+        }
+        dialog {
+            box-sizing: border-box;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            background: var(--sheet);
+            box-shadow: 0 30px 70px -24px rgba(22, 26, 44, 0.55);
+            color: var(--ink-soft);
+        }
+        dialog::backdrop {
+            background: rgba(22, 26, 44, 0.5);
+            backdrop-filter: blur(2px);
+        }
+        dialog[open] {
+            animation: dialog-rise 0.22s ease-out;
+        }
+        @keyframes dialog-rise {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation: none !important;
+                transition: none !important;
+            }
+        }
+    </style>

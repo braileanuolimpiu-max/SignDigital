@@ -43,6 +43,11 @@ def email_sent_recently(email, kind):
     return SentEmail.objects.filter(email=email.lower(), kind=kind, created_at__gte=since).exists()
 
 
+def count_sent_recently(email, kind):
+    since = timezone.now() - EMAIL_AGAIN_AFTER
+    return SentEmail.objects.filter(email=email.lower(), kind=kind, created_at__gte=since).count()
+
+
 def remember_sent_email(email, kind):
     SentEmail.objects.create(email=email.lower(), kind=kind)
 

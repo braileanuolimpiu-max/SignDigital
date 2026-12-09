@@ -1,7 +1,9 @@
 import hashlib
 import io
 import json
+import math
 import os
+import re
 import smtplib
 from datetime import timedelta
 
@@ -16,6 +18,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.clickjacking import xframe_options_sameorigin
+from PIL import Image
 
 from .autoplace import analyze_document, can_autoplace
 from .converters import PAGE_DPI, ConversionError, build_pages
@@ -24,6 +27,7 @@ from .models import AuditEvent, Document, Placeholder, Signer, delete_if_possibl
 from .signing import (
     build_signed_pdf,
     has_signature,
+    overlay_path,
     read_saved_overlays,
     save_overlays,
     send_decline_notice,
@@ -39,6 +43,11 @@ AUTOPLACE_ONLY_MESSAGE = 'Auto Place works only on PDF and Word files.'
 NOTHING_TO_SIGN_MESSAGE = 'Add your signature to the document before signing.'
 REMIND_AGAIN_AFTER = timedelta(hours=1)
 DECLINE_REASON_LENGTH = 500
+MAX_SIGNERS = 20
+MAX_PLACEHOLDERS = 100
+MAX_SENT_PER_DAY = 20
+MAX_IMAGE_UPLOAD_SIZE = 15 * 1024 * 1024
+COLOR_PATTERN = re.compile(r'^#[0-9a-fA-F]{6}$')
 
 
 class SendError(Exception):
@@ -246,13 +255,19 @@ def read_placeholders(request, document):
     except json.JSONDecodeError:
         raise SendError('The placeholders could not be read.')
 
-    if len(items) == 0:
+    if not isinstance(items, list) or len(items) == 0:
         raise SendError('Add at least one placeholder before sending.')
+    if len(items) > MAX_PLACEHOLDERS:
+        raise SendError(f'A document can have at most {MAX_PLACEHOLDERS} placeholders.')
 
     page_count = document.pages.count()
     placeholders = []
 
+    emails = []
     for item in items:
+        if not isinstance(item, dict):
+            raise SendError('The placeholders could not be read.')
+
         name = str(item.get('name', ''))
         name = name.strip()
 
@@ -266,8 +281,13 @@ def read_placeholders(request, document):
             raise SendError('Every placeholder needs a name.')
         if not is_valid_email(email):
             raise SendError(f'"{email}" is not a valid email.')
-        if len(color) != 7 or not color.startswith('#'):
+        if not COLOR_PATTERN.match(color):
             raise SendError('A placeholder has a wrong color.')
+
+        if email not in emails:
+            emails.append(email)
+        if len(emails) > MAX_SIGNERS:
+            raise SendError(f'A document can be sent to at most {MAX_SIGNERS} people.')
 
         try:
             page_number = int(item['page_number'])
@@ -278,6 +298,10 @@ def read_placeholders(request, document):
             font_size = float(item['font_size'])
         except (KeyError, TypeError, ValueError):
             raise SendError('A placeholder has a wrong position.')
+
+        for number in [left, top, width, height, font_size]:
+            if not math.isfinite(number) or number < 0:
+                raise SendError('A placeholder has a wrong position.')
 
         if page_number < 1 or page_number > page_count:
             raise SendError('A placeholder is on a page that does not exist.')
@@ -297,20 +321,13 @@ def read_placeholders(request, document):
     return placeholders
 
 
-def read_page_images(request, document):
-    page_images = {}
-
-    for page in document.pages.all():
-        uploaded = request.FILES.get(f'page_{page.number}')
-        if uploaded is None:
-            raise SendError(f'Page {page.number} is missing.')
-
-        if uploaded.content_type != 'image/jpeg':
-            raise SendError(f'Page {page.number} is not a JPEG image.')
-
-        page_images[page] = uploaded
-
-    return page_images
+def is_png(data):
+    try:
+        image = Image.open(io.BytesIO(data))
+        image.verify()
+    except Exception:
+        return False
+    return image.format == 'PNG'
 
 
 def read_overlays(request, document):
@@ -323,18 +340,15 @@ def read_overlays(request, document):
 
         if uploaded.content_type != 'image/png':
             raise SendError(f'The signatures of page {page.number} are not a PNG image.')
+        if uploaded.size > MAX_IMAGE_UPLOAD_SIZE:
+            raise SendError(f'The signatures of page {page.number} are too big.')
 
-        overlays[page.number] = uploaded.read()
+        data = uploaded.read()
+        if not is_png(data):
+            raise SendError(f'The signatures of page {page.number} are not a PNG image.')
+        overlays[page.number] = data
 
     return overlays
-
-
-def save_page_images(page_images):
-    for page in page_images:
-        uploaded = page_images[page]
-        with open(page.image.path, 'wb') as file:
-            for chunk in uploaded.chunks():
-                file.write(chunk)
 
 
 def create_signers(document, placeholders):
@@ -378,14 +392,17 @@ def send_for_signing(request, uid):
     if not is_valid_email(sender_email):
         return JsonResponse({'error': 'Your account has no valid email.'}, status=400)
 
+    one_day_ago = timezone.now() - timedelta(days=1)
+    sent_today = request.user.documents.filter(sent_at__gte=one_day_ago).count()
+    if sent_today >= MAX_SENT_PER_DAY:
+        return JsonResponse({'error': f'You can send at most {MAX_SENT_PER_DAY} documents a day. Try again tomorrow.'}, status=429)
+
     try:
         placeholders = read_placeholders(request, document)
-        page_images = read_page_images(request, document)
         overlays = read_overlays(request, document)
     except SendError as error:
         return JsonResponse({'error': str(error)}, status=400)
 
-    save_page_images(page_images)
     save_overlays(document, overlays)
 
     try:
@@ -567,7 +584,10 @@ def sign_document(request, token):
                 'font_size': placeholder.font_size / page.width * 100,
             })
         url = reverse('sign_page_image', args=[signer.token, page.number])
-        pages.append({'url': url, 'boxes': boxes})
+        overlay_url = None
+        if os.path.exists(overlay_path(document, page.number)):
+            overlay_url = reverse('sign_overlay_image', args=[signer.token, page.number])
+        pages.append({'url': url, 'overlay_url': overlay_url, 'boxes': boxes})
 
     opened_text = f'Opened by {signer.name} ({signer.email})'
     if not document.events.filter(text=opened_text).exists():
@@ -687,7 +707,7 @@ def editor_original(request, uid):
     )
 
 
-def sign_page_image(request, token, number):
+def get_signer_for_image(request, token):
     signer = get_object_or_404(Signer, token=token)
     if signer.document.status == 'cancelled':
         raise Http404('Document cancelled')
@@ -695,7 +715,20 @@ def sign_page_image(request, token, number):
         raise Http404('Document declined')
     if not signer_is_allowed(request, signer):
         raise Http404('Not allowed')
+    return signer
+
+
+def sign_page_image(request, token, number):
+    signer = get_signer_for_image(request, token)
     return page_image_response(signer.document, number)
+
+
+def sign_overlay_image(request, token, number):
+    signer = get_signer_for_image(request, token)
+    path = overlay_path(signer.document, number)
+    if not os.path.exists(path):
+        raise Http404('Page not found')
+    return HttpResponse(read_file(path), content_type='image/png')
 
 
 @login_required

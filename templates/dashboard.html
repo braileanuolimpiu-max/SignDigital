@@ -4,112 +4,206 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>My documents</title>
+    {% include "partials/theme.html" %}
     <style>
-        body {
-            margin: 0;
-            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-            background: #f4f7f6;
-            color: #374151;
-        }
-        .top-bar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 14px 24px;
-            background: #fff;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
-        }
-        .top-bar h1 {
-            margin: 0;
-            font-size: 17px;
-            color: #111827;
-        }
         .top-bar .right {
             display: flex;
             align-items: center;
             gap: 10px;
         }
-        .top-bar .user {
-            font-size: 13px;
-            color: #9ca3af;
-        }
         .top-bar form {
             margin: 0;
         }
-        button, .button {
-            display: inline-block;
-            font: inherit;
-            font-size: 13px;
-            padding: 8px 14px;
-            border: 1px solid #d1d5db;
-            border-radius: 6px;
-            background: #fff;
-            color: #374151;
-            text-decoration: none;
-            text-align: center;
-            cursor: pointer;
+        .user {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-family: var(--mono);
+            font-size: 12px;
+            color: var(--ink-soft);
         }
-        button:hover, .button:hover {
-            background: #f3f4f6;
-            border-color: #9ca3af;
-        }
-        button.primary {
-            background: #2563eb;
-            border-color: #2563eb;
-            color: #fff;
-        }
-        button.primary:hover {
-            background: #1d4ed8;
-            border-color: #1d4ed8;
-        }
-        button:disabled,
-        button:disabled:hover {
-            background: #f3f4f6;
-            border-color: #e5e7eb;
-            color: #9ca3af;
-            cursor: not-allowed;
+        .initial {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: var(--ink);
+            color: var(--paper);
+            font-family: var(--serif);
+            font-size: 14px;
+            text-transform: uppercase;
         }
         .content {
-            max-width: 860px;
-            margin: 28px auto;
-            padding: 0 16px;
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 0 20px;
         }
         .messages {
             list-style: none;
-            margin: 0 0 16px;
+            margin: 0 0 20px;
             padding: 0;
         }
-        .messages li {
-            font-size: 13px;
-            padding: 9px 12px;
-            margin-bottom: 6px;
-            border-radius: 6px;
-            background: #f3f4f6;
+        .heading {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 26px;
         }
-        .messages li.success {
-            background: #f0fdf4;
-            color: #15803d;
+        .heading h1 {
+            margin: 0;
+            font-size: 40px;
+            line-height: 1.05;
         }
-        .messages li.error,
-        .messages li.warning {
-            background: #fef2f2;
-            color: #b91c1c;
+        .heading h1 em {
+            font-style: italic;
+            font-weight: 400;
+            color: var(--pen);
         }
-        .document {
+        .tabs {
+            display: flex;
+            gap: 4px;
+            padding-left: 14px;
+        }
+        .tab {
+            position: relative;
             display: flex;
             align-items: center;
-            gap: 14px;
-            padding: 14px 18px;
-            margin-bottom: 10px;
-            background: #fff;
-            border-radius: 10px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            gap: 8px;
+            padding: 10px 20px 9px;
+            border: 1px solid var(--line);
+            border-bottom: none;
+            border-radius: 8px 8px 0 0;
+            background: var(--paper-deep);
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--ink-soft);
+            text-decoration: none;
+            transition: background 0.15s, color 0.15s;
+        }
+        .tab:hover {
+            background: #f1ebde;
+            color: var(--ink);
+        }
+        .tab.active {
+            z-index: 1;
+            margin-bottom: -1px;
+            padding-bottom: 10px;
+            background: var(--sheet);
+            color: var(--ink);
+        }
+        .tab.active::before {
+            content: "";
+            position: absolute;
+            top: -1px;
+            left: 12px;
+            right: 12px;
+            height: 3px;
+            background: var(--pen);
+        }
+        .count {
+            font-family: var(--mono);
+            font-size: 11px;
+            font-weight: 500;
+            min-width: 18px;
+            padding: 1px 6px;
+            box-sizing: border-box;
+            border-radius: 999px;
+            background: var(--seal);
+            color: #fff;
+            text-align: center;
+        }
+        .folder {
+            position: relative;
+            background: var(--sheet);
+            border: 1px solid var(--line);
+            border-radius: 0 6px 6px 6px;
+            box-shadow: var(--shadow);
+        }
+        .filters {
+            display: flex;
+            gap: 8px;
+            padding: 16px 18px;
+            border-bottom: 1px solid var(--line);
+        }
+        .filters input {
+            flex: 1;
+            min-width: 0;
+        }
+        .document {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 16px 22px 16px 18px;
+            border-bottom: 1px solid var(--line-soft);
             color: inherit;
             text-decoration: none;
+            transition: background 0.15s;
+        }
+        .document:last-child {
+            border-bottom: none;
+        }
+        .document::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 10px;
+            bottom: 10px;
+            width: 3px;
+            background: var(--pen);
+            transform: scaleY(0);
+            transition: transform 0.18s ease-out;
         }
         .document:hover {
-            box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+            background: var(--paper);
+        }
+        .document:hover::before {
+            transform: scaleY(1);
+        }
+        .sheet-icon {
+            position: relative;
+            flex: none;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            width: 34px;
+            height: 42px;
+            box-sizing: border-box;
+            padding-bottom: 6px;
+            background:
+                linear-gradient(var(--line), var(--line)) 7px 14px / 14px 1px no-repeat,
+                linear-gradient(var(--line), var(--line)) 7px 19px / 20px 1px no-repeat,
+                linear-gradient(var(--line), var(--line)) 7px 24px / 17px 1px no-repeat,
+                #fff;
+            border: 1px solid var(--line);
+            border-radius: 2px;
+            clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+            font-family: var(--mono);
+            font-size: 8px;
+            font-weight: 500;
+            letter-spacing: 0.06em;
+            color: var(--ink-soft);
+        }
+        .sheet-icon::after {
+            content: "";
+            position: absolute;
+            top: -1px;
+            right: -1px;
+            width: 10px;
+            height: 10px;
+            background: linear-gradient(225deg, transparent 50%, var(--line) 50%);
+        }
+        .sheet-icon.pdf {
+            color: var(--seal);
+        }
+        .sheet-icon.word {
+            color: var(--pen);
+        }
+        .sheet-icon.image {
+            color: var(--ok);
         }
         .info {
             flex: 1;
@@ -118,147 +212,109 @@
         .name {
             font-size: 15px;
             font-weight: 600;
-            color: #111827;
+            color: var(--ink);
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
         }
         .details {
-            margin-top: 3px;
-            font-size: 13px;
-            color: #9ca3af;
-        }
-        .badge {
-            flex: none;
+            margin-top: 4px;
+            font-family: var(--mono);
             font-size: 12px;
-            font-weight: 600;
-            padding: 4px 10px;
-            border-radius: 999px;
-            white-space: nowrap;
-        }
-        .badge.signed {
-            background: #f0fdf4;
-            color: #15803d;
-        }
-        .badge.waiting {
-            background: #fffbeb;
-            color: #b45309;
-        }
-        .badge.draft {
-            background: #f3f4f6;
-            color: #4b5563;
-        }
-        .tabs {
-            display: flex;
-            gap: 4px;
-            margin-bottom: 16px;
-            border-bottom: 1px solid #e5e7eb;
-        }
-        .tab {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            padding: 10px 14px;
-            margin-bottom: -1px;
-            border-bottom: 2px solid transparent;
-            font-size: 14px;
-            color: #6b7280;
-            text-decoration: none;
-        }
-        .tab:hover {
-            color: #111827;
-        }
-        .tab.active {
-            border-bottom-color: #2563eb;
-            color: #111827;
-            font-weight: 600;
-        }
-        .count {
-            font-size: 11px;
-            font-weight: 600;
-            padding: 1px 7px;
-            border-radius: 999px;
-            background: #fffbeb;
-            color: #b45309;
-        }
-        .badge.cancelled, .badge.declined {
-            background: #fef2f2;
-            color: #b91c1c;
-        }
-        .filters {
-            display: flex;
-            gap: 8px;
-            margin-bottom: 16px;
-        }
-        .filters input, .filters select {
-            font: inherit;
-            font-size: 13px;
-            padding: 7px 10px;
-            border: 1px solid #d1d5db;
-            border-radius: 6px;
-            background: #fff;
-            color: #374151;
-        }
-        .filters input {
-            flex: 1;
-            min-width: 0;
+            color: var(--muted);
         }
         .empty {
-            padding: 48px 20px;
+            padding: 56px 24px 52px;
             text-align: center;
-            background: #fff;
-            border-radius: 10px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
-            font-size: 14px;
+            font-size: 15px;
+            color: var(--ink-soft);
         }
         .empty p {
-            margin: 0 0 16px;
+            margin: 0 0 22px;
+        }
+        .empty-line {
+            display: flex;
+            align-items: flex-end;
+            gap: 10px;
+            width: 260px;
+            max-width: 100%;
+            margin: 0 auto 26px;
+            padding-bottom: 4px;
+            border-bottom: 1px solid var(--ink-soft);
+            text-align: left;
+        }
+        .empty-line .x {
+            font-family: var(--serif);
+            font-size: 20px;
+            color: var(--ink);
+        }
+        .empty-line .written {
+            font-family: var(--script);
+            font-size: 34px;
+            line-height: 1;
+            color: var(--pen-light);
         }
         dialog {
-            width: 380px;
+            width: 420px;
             max-width: calc(100% - 32px);
-            box-sizing: border-box;
-            padding: 26px 28px;
-            border: none;
-            border-radius: 10px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            padding: 30px 30px 22px;
             text-align: center;
-            color: #374151;
-        }
-        dialog::backdrop {
-            background: rgba(0,0,0,0.35);
         }
         dialog h2 {
-            margin: 0 0 4px;
-            font-size: 18px;
-            color: #111827;
+            margin: 0 0 6px;
+            font-size: 24px;
         }
         .subtitle {
             margin: 0 0 20px;
             font-size: 13px;
-            color: #9ca3af;
+            color: var(--muted);
         }
         dialog form {
             margin: 0;
         }
-        dialog input[type="file"] {
-            width: 100%;
-            box-sizing: border-box;
-            font: inherit;
-            font-size: 13px;
-            padding: 6px;
-            border: 1px solid #d1d5db;
+        .dropzone {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            padding: 28px 16px;
+            border: 1.5px dashed var(--line);
             border-radius: 6px;
+            background: var(--paper);
+            cursor: pointer;
+            transition: border-color 0.15s, background 0.15s;
+        }
+        .dropzone:hover, .dropzone.has-file {
+            border-color: var(--pen);
+            background: var(--pen-wash);
+        }
+        .dropzone input[type="file"] {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
             cursor: pointer;
         }
-        .errorlist {
-            list-style: none;
-            margin: 0 0 10px;
-            padding: 8px 12px;
-            border-radius: 6px;
-            font-size: 13px;
-            background: #fef2f2;
-            color: #b91c1c;
+        .drop-title {
+            font-family: var(--serif);
+            font-size: 17px;
+            color: var(--ink);
+        }
+        .drop-hint {
+            font-family: var(--mono);
+            font-size: 11px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--muted);
+            word-break: break-all;
+        }
+        .dropzone.has-file .drop-hint {
+            color: var(--pen);
+            text-transform: none;
+            letter-spacing: 0;
+            font-size: 12px;
         }
         .dialog-buttons {
             display: flex;
@@ -267,21 +323,31 @@
         }
         .dialog-buttons button {
             flex: 1;
+            padding: 11px 14px;
         }
         .cancel {
             margin-top: 10px;
             width: 100%;
-            border: none;
-            color: #6b7280;
+            border-color: transparent;
+            background: transparent;
+            color: var(--muted);
         }
-        @media (max-width: 600px) {
+        .cancel:hover {
+            border-color: transparent;
+            background: transparent;
+            color: var(--ink);
+        }
+        @media (max-width: 700px) {
+            .brand-tag {
+                display: none;
+            }
             .top-bar {
                 flex-direction: column;
                 align-items: stretch;
-                padding: 14px 16px;
+                padding: 12px 16px;
             }
-            .top-bar h1 {
-                text-align: center;
+            .top-bar .brand {
+                justify-content: center;
             }
             .top-bar .right {
                 flex-wrap: wrap;
@@ -294,18 +360,33 @@
                 font-size: 15px;
             }
             .content {
-                margin: 16px auto;
+                margin: 22px auto;
                 padding: 0 12px;
             }
-            .document {
-                padding: 12px 14px;
+            .heading h1 {
+                font-size: 30px;
+            }
+            .tabs {
+                padding-left: 0;
             }
             .tab {
                 flex: 1;
                 justify-content: center;
+                padding: 10px 8px 9px;
+            }
+            .folder {
+                border-radius: 0 0 6px 6px;
+            }
+            .document {
+                gap: 12px;
+                padding: 14px 14px 14px 12px;
+            }
+            .sheet-icon {
+                display: none;
             }
             .filters {
                 flex-wrap: wrap;
+                padding: 12px;
             }
             .filters input {
                 flex-basis: 100%;
@@ -318,11 +399,7 @@
                 padding: 10px;
             }
             dialog {
-                padding: 24px 20px;
-            }
-            dialog input[type="file"] {
-                font-size: 16px;
-                padding: 10px;
+                padding: 24px 20px 18px;
             }
             .dialog-buttons {
                 flex-direction: column;
@@ -336,10 +413,10 @@
 </head>
 <body>
     <div class="top-bar">
-        <h1>My documents</h1>
+        <a class="brand" href="{% url 'homepage' %}"><span class="brand-mark">SignElectric</span><span class="brand-tag">My documents</span></a>
         <div class="right">
             <button type="button" class="primary new-button" onclick="OpenUploadDialog()">Sign a new document</button>
-            <span class="user">{{ user.username }}</span>
+            <span class="user"><span class="initial">{{ user.username|first }}</span>{{ user.username }}</span>
             <a class="button" href="{% url 'account' %}">My account</a>
             <form method="post" action="{% url 'logout' %}">
                 {% csrf_token %}
@@ -357,6 +434,13 @@
         </ul>
         {% endif %}
 
+        <div class="heading">
+            <div>
+                <p class="eyebrow">{% now "l, j F Y" %}</p>
+                <h1>Everything you <em>signed</em>,<br>and everything you sent.</h1>
+            </div>
+        </div>
+
         <div class="tabs">
             <a href="{% url 'homepage' %}" class="tab {% if show == 'mine' %}active{% endif %}">My documents</a>
             <a href="{% url 'homepage' %}?show=received" class="tab {% if show == 'received' %}active{% endif %}">
@@ -365,111 +449,117 @@
             </a>
         </div>
 
-        <form method="get" class="filters">
-            <input type="hidden" name="show" value="{{ show }}">
-            <input type="search" name="search" value="{{ search }}" placeholder="Search by name or sender">
-            <select name="status">
-                <option value="" {% if status == '' %}selected{% endif %}>All</option>
-                <option value="draft" {% if status == 'draft' %}selected{% endif %}>Draft</option>
-                <option value="waiting" {% if status == 'waiting' %}selected{% endif %}>Waiting</option>
-                <option value="signed" {% if status == 'signed' %}selected{% endif %}>Signed</option>
-                <option value="declined" {% if status == 'declined' %}selected{% endif %}>Declined</option>
-                <option value="cancelled" {% if status == 'cancelled' %}selected{% endif %}>Cancelled</option>
-            </select>
-            <button type="submit">Search</button>
-            {% if filtering %}
-            <a class="button" href="{% url 'homepage' %}{% if show == 'received' %}?show=received{% endif %}">Clear</a>
-            {% endif %}
-        </form>
+        <div class="folder">
+            <form method="get" class="filters">
+                <input type="hidden" name="show" value="{{ show }}">
+                <input type="search" name="search" value="{{ search }}" placeholder="Search by name or sender">
+                <select name="status" id="StatusFilter" onchange="this.form.submit()">
+                    <option value="">All</option>
+                    <option value="draft">Draft</option>
+                    <option value="waiting">Waiting</option>
+                    <option value="signed">Signed</option>
+                    <option value="declined">Declined</option>
+                    <option value="cancelled">Cancelled</option>
+                </select>
+                <button type="submit">Search</button>
+                {% if filtering %}
+                <a class="button" href="{% url 'homepage' %}{% if show == 'received' %}?show=received{% endif %}">Clear</a>
+                {% endif %}
+            </form>
 
-        {% if show == 'mine' %}
-        {% for row in rows %}
-        {% if row.document.status == 'draft' %}
-        <a class="document" href="{% url 'signature_workspace' row.document.uid %}">
-        {% else %}
-        <a class="document" href="{% url 'document_detail' row.document.uid %}">
-        {% endif %}
-            <div class="info">
-                <div class="name">{{ row.document.filename }}</div>
-                <div class="details">
-                    {% if row.document.status == 'draft' %}
-                    Not finished · uploaded {{ row.document.created_at|date:"j M Y, H:i" }}
-                    {% elif row.document.mode == 'multi' %}
-                    Multiple signing · sent {{ row.document.sent_at|date:"j M Y, H:i" }}
-                    {% else %}
-                    Signed by me · {{ row.document.finished_at|date:"j M Y, H:i" }}
-                    {% endif %}
+            {% if show == 'mine' %}
+            {% for row in rows %}
+            <a class="document" href="{% if row.document.status == 'draft' %}{% url 'signature_workspace' row.document.uid %}{% else %}{% url 'document_detail' row.document.uid %}{% endif %}">
+                <span class="sheet-icon {{ row.document.kind }}">{% if row.document.kind == 'pdf' %}PDF{% elif row.document.kind == 'word' %}DOC{% else %}IMG{% endif %}</span>
+                <div class="info">
+                    <div class="name">{{ row.document.filename }}</div>
+                    <div class="details">
+                        {% if row.document.status == 'draft' %}
+                        Not finished · uploaded {{ row.document.created_at|date:"j M Y, H:i" }}
+                        {% elif row.document.mode == 'multi' %}
+                        Multiple signing · sent {{ row.document.sent_at|date:"j M Y, H:i" }}
+                        {% else %}
+                        Signed by me · {{ row.document.finished_at|date:"j M Y, H:i" }}
+                        {% endif %}
+                    </div>
                 </div>
-            </div>
 
-            {% if row.document.status == 'draft' %}
-            <span class="badge draft">Draft</span>
-            {% elif row.document.status == 'signed' %}
-            <span class="badge signed">
-                {% if row.document.mode == 'multi' %}Signed by all {{ row.total }}{% else %}Signed{% endif %}
-            </span>
-            {% elif row.document.status == 'cancelled' %}
-            <span class="badge cancelled">Cancelled</span>
-            {% elif row.document.status == 'declined' %}
-            <span class="badge declined">Declined</span>
-            {% else %}
-            <span class="badge waiting">{{ row.signed }} of {{ row.total }} signed</span>
+                {% if row.document.status == 'draft' %}
+                <span class="badge draft">Draft</span>
+                {% elif row.document.status == 'signed' %}
+                <span class="badge signed">
+                    {% if row.document.mode == 'multi' %}Signed by all {{ row.total }}{% else %}Signed{% endif %}
+                </span>
+                {% elif row.document.status == 'cancelled' %}
+                <span class="badge cancelled">Cancelled</span>
+                {% elif row.document.status == 'declined' %}
+                <span class="badge declined">Declined</span>
+                {% else %}
+                <span class="badge waiting">{{ row.signed }} of {{ row.total }} signed</span>
+                {% endif %}
+            </a>
+            {% empty %}
+            <div class="empty">
+                {% if filtering %}
+                <p>No documents match your search.</p>
+                {% else %}
+                <div class="empty-line"><span class="x">x</span><span class="written">sign here</span></div>
+                <p>You have no documents yet.</p>
+                <button type="button" class="primary" onclick="OpenUploadDialog()">Sign a new document</button>
+                {% endif %}
+            </div>
+            {% endfor %}
             {% endif %}
-        </a>
-        {% empty %}
-        <div class="empty">
-            {% if filtering %}
-            <p>No documents match your search.</p>
-            {% else %}
-            <p>You have no documents yet.</p>
-            <button type="button" class="primary" onclick="OpenUploadDialog()">Sign a new document</button>
+
+            {% if show == 'received' %}
+            {% for row in received %}
+            <a class="document" href="{% url 'document_detail' row.document.uid %}">
+                <span class="sheet-icon {{ row.document.kind }}">{% if row.document.kind == 'pdf' %}PDF{% elif row.document.kind == 'word' %}DOC{% else %}IMG{% endif %}</span>
+                <div class="info">
+                    <div class="name">{{ row.document.filename }}</div>
+                    <div class="details">
+                        From {{ row.document.sender_email }} · {{ row.signed }} of {{ row.total }} signed
+                    </div>
+                </div>
+
+                {% if row.signer.signed_at %}
+                <span class="badge signed">You signed</span>
+                {% elif row.signer.declined_at %}
+                <span class="badge declined">You declined</span>
+                {% elif row.document.status == 'declined' %}
+                <span class="badge declined">Declined</span>
+                {% elif row.document.status == 'cancelled' %}
+                <span class="badge cancelled">Cancelled</span>
+                {% else %}
+                <span class="badge waiting">Waiting for you</span>
+                {% endif %}
+            </a>
+            {% empty %}
+            <div class="empty">
+                {% if filtering %}
+                <p>No documents match your search.</p>
+                {% else %}
+                <p>Nobody has sent you a document to sign yet.</p>
+                {% endif %}
+            </div>
+            {% endfor %}
             {% endif %}
         </div>
-        {% endfor %}
-        {% endif %}
-
-        {% if show == 'received' %}
-        {% for row in received %}
-        <a class="document" href="{% url 'document_detail' row.document.uid %}">
-            <div class="info">
-                <div class="name">{{ row.document.filename }}</div>
-                <div class="details">
-                    From {{ row.document.sender_email }} · {{ row.signed }} of {{ row.total }} signed
-                </div>
-            </div>
-
-            {% if row.signer.signed_at %}
-            <span class="badge signed">You signed</span>
-            {% elif row.signer.declined_at %}
-            <span class="badge declined">You declined</span>
-            {% elif row.document.status == 'declined' %}
-            <span class="badge declined">Declined</span>
-            {% elif row.document.status == 'cancelled' %}
-            <span class="badge cancelled">Cancelled</span>
-            {% else %}
-            <span class="badge waiting">Waiting for you</span>
-            {% endif %}
-        </a>
-        {% empty %}
-        <div class="empty">
-            {% if filtering %}
-            <p>No documents match your search.</p>
-            {% else %}
-            <p>Nobody has sent you a document to sign yet.</p>
-            {% endif %}
-        </div>
-        {% endfor %}
-        {% endif %}
     </div>
 
     <dialog id="UploadDialog">
+        <p class="eyebrow">New document</p>
         <h2>Sign a document</h2>
         <p class="subtitle">PDF, Word (doc, docx) or an image (png, jpg).</p>
 
         <form method="post" enctype="multipart/form-data" id="upload-form">
             {% csrf_token %}
             {{ form.file.errors }}
-            {{ form.file }}
+            <label class="dropzone" id="Dropzone">
+                <span class="drop-title">Drop a file here or click to choose</span>
+                <span class="drop-hint" id="DropHint">Up to 20 MB</span>
+                {{ form.file }}
+            </label>
             <div class="dialog-buttons">
                 <button type="submit" class="primary" name="mode" value="solo">Sign only by me</button>
                 <button type="submit" name="mode" value="multi">Multiple signing</button>
@@ -479,7 +569,12 @@
     </dialog>
 
     <script>
+        document.getElementById('StatusFilter').value = '{{ status|escapejs }}';
+
         const uploadDialog = document.getElementById('UploadDialog');
+        const dropzone = document.getElementById('Dropzone');
+        const dropHint = document.getElementById('DropHint');
+        const fileInput = dropzone.querySelector('input[type="file"]');
         let alreadySubmitted = false;
 
         function OpenUploadDialog() {
@@ -492,6 +587,16 @@
             }
             uploadDialog.close();
         }
+
+        fileInput.addEventListener('change', function () {
+            if (fileInput.files.length > 0) {
+                dropHint.textContent = fileInput.files[0].name;
+                dropzone.classList.add('has-file');
+            } else {
+                dropHint.textContent = 'Up to 20 MB';
+                dropzone.classList.remove('has-file');
+            }
+        });
 
         uploadDialog.addEventListener('cancel', function (event) {
             if (alreadySubmitted) {

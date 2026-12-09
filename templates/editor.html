@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="ro">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Sign {{ editor_data.filename }}</title>
     <script src="https://cdn.jsdelivr.net/npm/fabric@7.4.0/dist/index.min.js"></script>
+    {% include "partials/theme.html" %}
     <style>
         html, body {
             margin: 0;
@@ -12,124 +13,82 @@
             width: 100%;
             height: 100%;
             overflow: hidden;
-            background-color: #f4f7f6;
             display: flex;
             flex-direction: column;
         }
+        body {
+            background: var(--desk);
+        }
         .info-panel {
+            position: relative;
+            z-index: 2;
             display: flex;
             flex-wrap: wrap;
             align-items: flex-end;
             gap: 20px;
-            background: white;
-            padding: 12px 18px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            background: var(--sheet);
+            padding: 10px 20px 12px;
+            border-bottom: 1px solid var(--line);
+            box-shadow: 0 10px 24px -18px rgba(0, 0, 0, 0.7);
             flex-shrink: 0;
-            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        }
+        .info-panel .brand {
+            align-self: center;
+            margin-right: 4px;
+        }
+        .info-panel .brand-mark {
+            font-size: 30px;
         }
         .toolbar-group {
             display: flex;
             flex-direction: column;
+            align-items: center;
             gap: 6px;
         }
         .toolbar-group + .toolbar-group {
             padding-left: 20px;
-            border-left: 1px solid #e5e7eb;
+            border-left: 1px solid var(--line-soft);
+        }
+        .toolbar-group.spacer {
+            margin-left: auto;
         }
         .group-label {
-            font-size: 11px;
-            font-weight: 600;
-            letter-spacing: 0.04em;
+            font-family: var(--mono);
+            font-size: 10px;
+            font-weight: 500;
+            letter-spacing: 0.16em;
             text-transform: uppercase;
-            color: #9ca3af;
+            color: var(--muted);
         }
         .group-controls {
             display: flex;
             align-items: center;
             gap: 6px;
         }
-        .info-panel button {
-            font: inherit;
-            font-size: 13px;
+        .group-controls form {
+            margin: 0;
+        }
+        .info-panel button,
+        .info-panel a {
             padding: 6px 12px;
-            border: 1px solid #d1d5db;
-            border-radius: 6px;
-            background: #fff;
-            color: #374151;
-            cursor: pointer;
-            transition: background 0.12s, border-color 0.12s;
-        }
-        .info-panel button:hover {
-            background: #f3f4f6;
-            border-color: #9ca3af;
-        }
-        .info-panel button:active {
-            background: #e5e7eb;
-        }
-        .info-panel button:disabled,
-        .info-panel button.primary:disabled,
-        .info-panel button.primary:disabled:hover,
-        .info-panel button:disabled:hover {
-            background: #e5e7eb;
-            border-color: #e5e7eb;
-            color: #9ca3af;
-            cursor: not-allowed;
         }
         .info-panel button.toggled {
-            background: #dbeafe;
-            border-color: #2563eb;
-            color: #1d4ed8;
-        }
-        .info-panel button.primary {
-            background: #2563eb;
-            border-color: #2563eb;
-            color: #fff;
-        }
-        .info-panel button.primary:hover {
-            background: #1d4ed8;
-            border-color: #1d4ed8;
+            background: var(--pen-wash);
+            border-color: var(--pen);
+            color: var(--pen);
         }
         .info-panel button.danger {
-            border-color: #fecaca;
-            color: #b91c1c;
+            background: transparent;
+            border-color: transparent;
+            color: var(--seal);
+            box-shadow: none;
         }
         .info-panel button.danger:hover {
-            background: #fef2f2;
-            border-color: #f87171;
+            background: var(--seal-wash);
+            border-color: var(--seal-wash);
         }
-        .info-panel select {
-            font: inherit;
-            font-size: 13px;
-            padding: 6px 8px;
-            border: 1px solid #d1d5db;
-            border-radius: 6px;
-            background: #fff;
-            color: #374151;
-            cursor: pointer;
-        }
-        .info-panel a {
-            display: inline-block;
-            font-size: 13px;
-            padding: 6px 12px;
-            border: 1px solid #d1d5db;
-            border-radius: 6px;
-            background: #fff;
-            color: #374151;
-            text-decoration: none;
-            transition: background 0.12s, border-color 0.12s;
-        }
-        .info-panel a:hover {
-            background: #f3f4f6;
-            border-color: #9ca3af;
-        }
-        .info-panel > :first-child {
-            margin-left: auto;
-        }
-        .info-panel > :last-child {
-            margin-right: auto;
-        }
-        .toolbar-group {
-            align-items: center;
+        .info-panel button.primary {
+            padding: 6px 18px;
         }
         .canvas-wrapper {
             width: 100%;
@@ -138,20 +97,22 @@
             overflow-x: hidden;
             overflow-y: auto;
             position: relative;
-            background: #F5F5F5;
-            padding: 24px 0;
+            background: var(--desk);
+            background-image: radial-gradient(circle at 50% 0, rgba(157, 176, 234, 0.12), transparent 60%);
+            padding: 32px 0;
             box-sizing: border-box;
         }
         .page {
             width: fit-content;
-            margin: 0 auto 24px;
+            margin: 0 auto 28px;
             background: #fff;
-            box-shadow: 0 1px 4px rgba(0,0,0,0.12);
-            outline: 2px solid transparent;
-            transition: outline-color 0.12s;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25), 0 24px 48px -24px rgba(0, 0, 0, 0.6);
+            outline: 3px solid transparent;
+            outline-offset: 4px;
+            transition: outline-color 0.15s;
         }
         .page.active {
-            outline-color: #93c5fd;
+            outline-color: var(--pen-light);
         }
         canvas {
             display: block;
@@ -160,19 +121,37 @@
             display: inline-flex;
         }
         input[type="color"] {
-          -webkit-appearance: none;
-          appearance: none;
-          width: 34px;
-          height: 32px;
-          padding: 0;
-          border: 1px solid #d1d5db;
-          border-radius: 6px;
-          cursor: pointer;
-          background: none;
-      }
-      input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
-      input[type="color"]::-webkit-color-swatch { border: none; border-radius: 4px; }
-      input[type="color"]::-moz-color-swatch     { border: none; border-radius: 4px; }
+            -webkit-appearance: none;
+            appearance: none;
+            width: 32px;
+            height: 32px;
+            padding: 3px;
+            border: 1px solid var(--line);
+            border-radius: 50%;
+            background: #fff;
+            cursor: pointer;
+        }
+        input[type="color"]::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+        input[type="color"]::-webkit-color-swatch {
+            border: none;
+            border-radius: 50%;
+        }
+        input[type="color"]::-moz-color-swatch {
+            border: none;
+            border-radius: 50%;
+        }
+        input[type="range"] {
+            accent-color: var(--pen);
+            width: 90px;
+        }
+        output {
+            font-family: var(--mono);
+            font-size: 12px;
+            color: var(--ink-soft);
+            min-width: 16px;
+        }
         .label-short {
             display: none;
         }
@@ -183,10 +162,17 @@
                 gap: 8px 14px;
                 padding: 8px 10px;
             }
-            .info-panel > :first-child,
-            .info-panel > :last-child {
-                margin-left: 0;
+            .info-panel .brand {
+                order: -2;
+                flex-basis: 100%;
+                justify-content: center;
                 margin-right: 0;
+            }
+            .info-panel .brand-mark {
+                font-size: 26px;
+            }
+            .toolbar-group.spacer {
+                margin-left: 0;
             }
             .group-label {
                 display: none;
@@ -221,53 +207,38 @@
             }
         }
         dialog {
-            border: none;
-            border-radius: 10px;
-            padding: 24px;
-            width: 340px;
+            padding: 28px;
+            width: 360px;
             max-width: calc(100% - 32px);
-            box-sizing: border-box;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
-            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-            color: #374151;
             text-align: center;
         }
-        dialog::backdrop {
-            background: rgba(0,0,0,0.35);
-        }
         dialog h3 {
-            margin: 0 0 16px;
-            font-size: 17px;
-            color: #111827;
+            margin: 0 0 18px;
+            font-size: 22px;
         }
         dialog label {
             display: block;
-            margin-bottom: 12px;
+            margin-bottom: 14px;
+            font-family: var(--mono);
             font-size: 11px;
-            font-weight: 600;
-            letter-spacing: 0.04em;
+            font-weight: 500;
+            letter-spacing: 0.1em;
             text-transform: uppercase;
-            color: #9ca3af;
+            color: var(--muted);
+            text-align: left;
         }
         dialog input,
         dialog select {
             display: block;
             width: 100%;
             margin-top: 6px;
-            box-sizing: border-box;
-            font: inherit;
-            font-size: 14px;
+            font-family: var(--sans);
             text-transform: none;
             letter-spacing: normal;
-            padding: 8px;
-            border: 1px solid #d1d5db;
-            border-radius: 6px;
-            color: #374151;
         }
         dialog input[type="color"] {
-            width: 48px;
-            height: 38px;
-            padding: 2px;
+            width: 40px;
+            height: 40px;
             margin-left: auto;
             margin-right: auto;
         }
@@ -276,39 +247,43 @@
         }
         .field-name {
             display: block;
+            font-family: var(--mono);
             font-size: 11px;
-            font-weight: 600;
-            letter-spacing: 0.04em;
+            font-weight: 500;
+            letter-spacing: 0.1em;
             text-transform: uppercase;
-            color: #9ca3af;
+            color: var(--muted);
         }
         .check-label {
             display: flex;
             align-items: center;
             justify-content: center;
             gap: 8px;
+            font-family: var(--sans);
             font-size: 13px;
             font-weight: normal;
             letter-spacing: normal;
             text-transform: none;
-            color: #374151;
+            color: var(--ink);
+            text-align: center;
             cursor: pointer;
         }
         dialog .check-label input {
             display: inline;
             width: auto;
             margin: 0;
+            accent-color: var(--pen);
         }
         .dialog-text {
-            margin: 0 0 12px;
+            margin: 0 0 16px;
             font-size: 14px;
-            line-height: 1.5;
+            line-height: 1.55;
         }
         .dialog-error {
             min-height: 18px;
-            margin: 0 0 12px;
+            margin: 10px 0 12px;
             font-size: 13px;
-            color: #b91c1c;
+            color: var(--seal);
         }
         .dialog-buttons {
             display: flex;
@@ -316,32 +291,15 @@
             gap: 8px;
         }
         .dialog-buttons button {
-            font: inherit;
             font-size: 14px;
-            padding: 8px 16px;
-            border: 1px solid #d1d5db;
-            border-radius: 6px;
-            background: #ffffff;
-            color: #374151;
-            cursor: pointer;
-        }
-        .dialog-buttons button.primary {
-            background: #2563eb;
-            border-color: #2563eb;
-            color: #ffffff;
-        }
-        .dialog-buttons button:disabled {
-            background: #e5e7eb;
-            border-color: #e5e7eb;
-            color: #9ca3af;
-            cursor: not-allowed;
+            padding: 9px 18px;
         }
     </style>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Mr+De+Haviland&display=swap" rel="stylesheet"></head>
+</head>
 <body>
     <div class="info-panel">
+        <a class="brand" href="{% url 'homepage' %}" title="Back to my documents"><span class="brand-mark">SignElectric</span></a>
+
         <div class="toolbar-group">
             <span class="group-label">Text</span>
             <div class="group-controls">
@@ -361,7 +319,7 @@
                     <input type="color" id="DrawColor" value="#000000" title="Brush color">
                 </div>
                 <input id="ColorBar" type="range" value="2" min="1" max="20" style="display: none;" oninput="this.nextElementSibling.value = this.value;">
-                <output id = "out" style="display: none;">2</output>
+                <output id="out" style="display: none;">2</output>
             </div>
         </div>
         {% if mode == 'multi' %}
@@ -380,7 +338,7 @@
                 {% if can_autoplace %}
                 <button type="button" id="AutoPlaceButton" onclick="AutoPlace()"><span class="label-long">Auto Place</span><span class="label-short">Auto</span></button>
                 {% endif %}
-                <a href="{{ original_url }}" target="_blank">Open original</a>
+                <a class="button" href="{{ original_url }}" target="_blank" rel="noopener">Open original</a>
                 <form method="post" action="{% url 'delete_document' uid %}"
                       onsubmit="return confirm('Delete this document for good? This cannot be undone.');">
                     {% csrf_token %}
@@ -471,10 +429,10 @@
     const handleStyle = fabric.InteractiveFabricObject.ownDefaults;
     handleStyle.cornerStyle = 'circle';
     handleStyle.cornerSize = 9;
-    handleStyle.cornerColor = '#0096FF';
+    handleStyle.cornerColor = '#1e3a8a';
     handleStyle.padding = 8;
     handleStyle.transparentCorners = false;
-    handleStyle.borderColor = 'lightblue';
+    handleStyle.borderColor = '#9db0ea';
     handleStyle.borderScaleFactor = 2;
 
 
@@ -935,30 +893,6 @@
         return data;
     }
 
-    async function pageImageWithoutPlaceholders(pageCanvas) {
-        pageCanvas.discardActiveObject();
-        for (const object of pageCanvas.getObjects()) {
-            if (object.isPlaceholder) {
-                object.visible = false;
-            }
-        }
-        pageCanvas.renderAll();
-
-        const dataUrl = pageCanvas.toDataURL({
-            format: 'jpeg',
-            quality: 0.92,
-            multiplier: 1 / pageCanvas.getZoom(),
-        });
-
-        for (const object of pageCanvas.getObjects()) {
-            object.visible = true;
-        }
-        pageCanvas.renderAll();
-
-        const response = await fetch(dataUrl);
-        return await response.blob();
-    }
-
     const autoPlaceButton = document.getElementById('AutoPlaceButton');
 
     function removeAutoPlaced() {
@@ -1129,10 +1063,6 @@
         form.append('placeholders', JSON.stringify(placeholderData()));
         if (document.getElementById('RequireLogin').checked) {
             form.append('require_login', 'yes');
-        }
-        for (let index = 0; index < pageCanvases.length; index++) {
-            const image = await pageImageWithoutPlaceholders(pageCanvases[index]);
-            form.append('page_' + (index + 1), image, 'page.jpg');
         }
         await addOverlays(form);
 

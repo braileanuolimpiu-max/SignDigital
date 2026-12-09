@@ -202,6 +202,18 @@ class EmailConfirmationTests(TestCase):
         user = User.objects.get()
         self.assertEqual(user.username, 'ion')
 
+    def test_signup_emails_to_one_address_are_limited(self):
+        sign_up(self.client, username='one', email='ion@example.com')
+        sign_up(self.client, username='two', email='ion@example.com')
+        sign_up(self.client, username='three', email='ion@example.com')
+        mail.outbox = []
+
+        response = sign_up(self.client, username='four', email='ion@example.com')
+
+        self.assertContains(response, 'Check your email')
+        self.assertEqual(len(mail.outbox), 0)
+        self.assertEqual(User.objects.get().username, 'three')
+
     def test_failed_email_does_not_keep_the_account(self):
         with patch('accounts.views.send_confirmation_email', side_effect=OSError):
             response = sign_up(self.client)

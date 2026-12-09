@@ -12,6 +12,7 @@ urlpatterns = [
     path('editor/<uuid:uid>/export/', views.export_signed, name='export_signed'),
     path('sign/<uuid:token>/', views.sign_document, name='sign_document'),
     path('sign/<uuid:token>/page/<int:number>/', views.sign_page_image, name='sign_page_image'),
+    path('sign/<uuid:token>/overlay/<int:number>/', views.sign_overlay_image, name='sign_overlay_image'),
     path('documents/<uuid:uid>/', views.document_detail, name='document_detail'),
     path('documents/<uuid:uid>/pdf/', views.document_pdf, name='document_pdf'),
     path('documents/<uuid:uid>/remind/', views.send_reminder, name='send_reminder'),
