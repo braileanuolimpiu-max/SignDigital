@@ -182,6 +182,8 @@ DEBUG = False
 - Make a secret key with
   `python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"`.
   With `DEBUG = False` the server refuses to start while the default key is still in use.
+- With `DEBUG = False` visitors see short error pages instead of the code. To see the full
+  error while developing, set `DEBUG = True` again.
 - Only the addresses `localhost`, `127.0.0.1` and the one in `SITE_URL` are accepted. To
   accept more, add `EXTRA_ALLOWED_HOSTS = ['sign.example.com']`.
 - When the site runs behind HTTPS, add `USE_HTTPS = True`. Cookies are then sent only over
